@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MoodMate – Student Relaxation Assistant</title>
+<meta name="claude:search" content="MoodMate is a mood-based relaxation assistant for engineering students. Pick an emoji mood to get relaxation tips, music ideas, a one-minute breathing timer, a daily quote and a saved mood history. Colorful, card-based wellness app that works offline.">
+<style>
+:root{--bg1:#e8f0ff;--bg2:#ffe9f3;--card:#ffffffcc;--text:#1f2340;--muted:#5d6288;--line:#d9ddf2;--accent:#6c5ce7;--mc:#6c5ce7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#161a33;--bg2:#2a1630;--card:#232849cc;--text:#eef0ff;--muted:#a9aed4;--line:#3a4072;--accent:#9d90ff}}
+:root[data-theme="dark"]{--bg1:#161a33;--bg2:#2a1630;--card:#232849cc;--text:#eef0ff;--muted:#a9aed4;--line:#3a4072;--accent:#9d90ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);background:linear-gradient(135deg,var(--bg1),var(--bg2)) fixed;line-height:1.5}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+header{text-align:center;padding:18px 0 8px}
+h1{font-size:clamp(1.6rem,5vw,2.5rem);margin:0 0 6px;letter-spacing:-.5px}
+.sub{color:var(--muted);margin:0;font-size:1.1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;backdrop-filter:blur(8px);box-shadow:0 6px 24px #4a3fa01a}
+h2{font-size:1.15rem;margin:0 0 12px}
+.moods{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:18px}
+.mood{font:inherit;color:var(--text);background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 6px;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+.mood:hover,.mood:focus-visible{transform:translateY(-4px) scale(1.04);border-color:var(--c);box-shadow:0 8px 20px color-mix(in srgb,var(--c) 35%,transparent);outline:none}
+.mood .e{display:block;font-size:2.6rem;line-height:1.2}
+.mood .n{font-weight:600}
+#result{display:none;margin-top:18px;animation:pop .45s ease}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.banner{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.banner .big{font-size:3rem}
+.banner h2{margin:0;font-size:1.4rem;color:var(--mc)}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.tip{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--mc);border-radius:16px;padding:14px}
+.tip .i{font-size:1.8rem}
+.tip b{display:block;margin:4px 0 2px}
+.tip span{color:var(--muted);font-size:.95rem}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button.b{font:inherit;font-weight:600;border:0;border-radius:999px;padding:11px 20px;cursor:pointer;color:#fff;background:var(--accent);transition:transform .15s,filter .2s}
+button.b:hover{transform:translateY(-2px);filter:brightness(1.1)}
+button.b.alt{background:transparent;color:var(--text);border:2px solid var(--line)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.music{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.music li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:18px}
+.quote p{font-size:1.15rem;font-style:italic;margin:0 0 6px}
+.quote small{color:var(--muted)}
+.breath{text-align:center}
+.orb{width:120px;height:120px;border-radius:50%;margin:14px auto;display:grid;place-items:center;font-weight:700;color:#fff;background:radial-gradient(circle at 30% 30%,#8fd3ff,#6c5ce7);transform:scale(1);transition:transform 4s ease-in-out;box-shadow:0 0 40px #6c5ce766}
+.time{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:210px;overflow:auto}
+.hist li{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:.95rem}
+.hist small{color:var(--muted)}
+.empty{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🌈 MoodMate – Student Relaxation Assistant</h1>
+    <p class="sub">Hello Student! How are you feeling today?</p>
+  </header>
+
+  <section id="pick"><div class="moods" id="moods"></div></section>
+
+  <section id="result" class="card" style="--mc:var(--accent)">
+    <div class="banner"><span class="big" id="rEmoji"></span><h2 id="rTitle"></h2></div>
+    <div class="tips" id="tips"></div>
+    <h2 style="margin-top:18px">🎧 Relaxing music ideas</h2>
+    <ul class="music" id="music"></ul>
+    <div class="btns">
+      <button class="b" id="newTips">🔄 Get New Relaxation Tips</button>
+      <button class="b alt" id="change">💭 Change My Mood</button>
+      <button class="b alt" id="sound">🎶 Play calm sound</button>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card quote"><h2>✨ Quote of the day</h2><p id="q"></p><small id="qa"></small></section>
+    <section class="card breath">
+      <h2>🌬️ 1-minute breathing</h2>
+      <div class="orb" id="orb">Ready</div>
+      <div class="time" id="clock">01:00</div>
+      <div class="btns" style="justify-content:center"><button class="b" id="bStart">Start</button></div>
+    </section>
+    <section class="card">
+      <h2>📈 Mood history</h2>
+      <ul class="hist" id="hist"></ul>
+      <div class="btns"><button class="b alt" id="clear">Clear history</button></div>
+    </section>
+  </div>
+</div>
+
+<script>
+var MOODS={
+happy:{e:"😊",n:"Happy",c:"#f5a623",tips:[["🎵","Listen to music","Put on your favorite playlist and enjoy the vibe."],["🎨","Enjoy a hobby","Draw, play guitar, game or cook something you love."],["💌","Share positivity","Compliment a friend or thank a teacher today."],["📸","Capture the moment","Write down three things that made you smile."],["🏏","Play something","Start a quick game with your classmates."]],music:["Upbeat acoustic pop","Feel-good instrumental jazz","Your own happy playlist"]},
+sad:{e:"😢",n:"Sad",c:"#4a90e2",tips:[["🗣️","Talk to a friend","Call or meet someone you trust. You don’t have to carry it alone."],["📝","Write your feelings","Spend five minutes journaling without judging yourself."],["🚶","Take a short walk","Fresh air and gentle movement can lift your mood."],["🍵","Have a warm drink","Sit down, sip slowly and breathe."],["🐶","Watch something comforting","Choose a light show or funny videos."]],music:["Soft piano","Lo-fi chill beats","Calm acoustic guitar"]},
+angry:{e:"😡",n:"Angry",c:"#e74c3c",tips:[["🌬️","Practice deep breathing","Breathe in for 4 seconds, out for 6. Repeat five times."],["🔢","Count slowly to 10","Pause before you react. Count again if needed."],["⏸️","Take a break","Step away from the situation for a few minutes."],["🏃","Burn off energy","Do jumping jacks or a brisk walk."],["💧","Splash cool water","Wash your face and reset."]],music:["Slow ambient soundscapes","Nature sounds (rain, river)","Gentle instrumental"]},
+stressed:{e:"😰",n:"Stressed",c:"#9b59b6",tips:[["🧘","Try a 5-minute meditation","Sit comfortably, close your eyes and follow your breath."],["📋","Organize your tasks","List everything, then pick just the top three."],["🤸","Stretch","Roll your shoulders and stretch your neck and back."],["📵","Digital break","Keep your phone away for 15 minutes."],["🌳","Change your scenery","Study in a new spot or sit outside."]],music:["Meditation music","Binaural focus beats","Soft classical (Debussy, Satie)"]},
+tired:{e:"😴",n:"Tired",c:"#16a085",tips:[["🛌","Take a short rest","A 15–20 minute nap can recharge you."],["🥤","Drink water","Dehydration makes tiredness worse."],["👀","Relax your eyes","Look 20 feet away for 20 seconds, every 20 minutes."],["☀️","Get some light","Step outside or open a window."],["🍎","Eat a light snack","Fruit or nuts give steady energy."]],music:["Soft sleep music","Gentle lullaby piano","Rain on a window"]},
+anxious:{e:"😟",n:"Anxious",c:"#e67e22",tips:[["🌬️","Practice slow breathing","Inhale 4, hold 4, exhale 6. Keep it gentle."],["💬","Use positive self-talk","Say: “I can handle this one step at a time.”"],["🖐️","Try grounding (5-4-3-2-1)","Name 5 things you see, 4 you feel, 3 you hear, 2 you smell, 1 you taste."],["📓","Write your worries","Get them out of your head and onto paper."],["🫶","Reach out","Message someone you feel safe with."]],music:["Slow handpan or harp","Ocean waves","Ambient pads"]},
+bored:{e:"😐",n:"Bored",c:"#7f8c8d",tips:[["🧩","Play a brain game","Try a puzzle, sudoku or chess."],["📚","Read something interesting","Pick a science article or a short story."],["🌤️","Go outside","Walk around campus or visit a park."],["🔧","Build something small","Try a tiny circuit, code snippet or sketch."],["🎓","Learn a new skill","Watch a 10-minute tutorial on something new."]],music:["Energetic lo-fi","Instrumental movie scores","World music discovery"]},
+motivated:{e:"🤩",n:"Motivated",c:"#27ae60",tips:[["🎯","Set study goals","Choose 2–3 clear goals for today."],["🗓️","Make a timetable","Block your day into focused study sessions."],["☕","Take healthy breaks","Study 25 minutes, rest 5 minutes."],["🏆","Reward yourself","Plan a small treat after finishing your goals."],["🤝","Study together","Join a friend for a group session."]],music:["Focus electronic","Epic instrumental","Upbeat lo-fi"]}
+};
+var QUOTES=[["Small steps every day lead to big results.","MoodMate"],["You don’t have to be perfect to be amazing.","MoodMate"],["Rest is part of the work, not the opposite of it.","MoodMate"],["Every expert was once a beginner.","MoodMate"],["One bug at a time. One day at a time.","MoodMate"],["Your effort today is building your future.","MoodMate"],["Breathe. You’ve survived every hard day so far.","MoodMate"],["Progress, not perfection.","MoodMate"],["It’s okay to ask for help. Strong people do.","MoodMate"],["Be kind to your mind. It works hard for you.","MoodMate"]];
+var KEY="moodmate_history_v1",cur=null,shown=[];
+function $(i){return document.getElementById(i)}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}}
+function save(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
+var mem=load();
+function renderMoods(){var h="";Object.keys(MOODS).forEach(function(k){var m=MOODS[k];h+='<button class="mood" data-k="'+k+'" style="--c:'+m.c+'"><span class="e">'+m.e+'</span><span class="n">'+m.n+'</span></button>'});$("moods").innerHTML=h;
+ [].forEach.call(document.querySelectorAll(".mood"),function(b){b.onclick=function(){choose(b.dataset.k)}})}
+function pick3(first){var t=MOODS[cur].tips;if(first)return t.slice(0,3);var pool=t.slice().sort(function(){return Math.random()-.5});var n=pool.filter(function(x){return shown.indexOf(x[1])<0});if(n.length<3)n=pool;return n.slice(0,3)}
+function renderTips(first){var s=pick3(first);shown=s.map(function(x){return x[1]});$("tips").innerHTML=s.map(function(x){return '<div class="tip"><div class="i">'+x[0]+'</div><b>'+x[1]+'</b><span>'+x[2]+'</span></div>'}).join("")}
+function choose(k){cur=k;var m=MOODS[k];$("result").style.setProperty("--mc",m.c);$("rEmoji").textContent=m.e;$("rTitle").textContent="Feeling "+m.n+"? Try these";
+ renderTips(true);$("music").innerHTML=m.music.map(function(x){return "<li>🎵 "+x+"</li>"}).join("");
+ $("pick").style.display="none";$("result").style.display="block";window.scrollTo({top:0,behavior:"smooth"});
+ mem.unshift({k:k,t:Date.now()});mem=mem.slice(0,20);save(mem);renderHist()}
+function renderHist(){var el=$("hist");if(!mem.length){el.innerHTML='<li class="empty">No moods yet. Pick one above to start tracking.</li>';return}
+ el.innerHTML=mem.map(function(x){var m=MOODS[x.k],d=new Date(x.t);return "<li><span>"+m.e+" "+m.n+"</span><small>"+d.toLocaleDateString([], {day:"numeric",month:"short"})+", "+d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+"</small></li>"}).join("")}
+$("newTips").onclick=function(){renderTips(false)};
+$("change").onclick=function(){stopSound();$("result").style.display="none";$("pick").style.display="block";window.scrollTo({top:0,behavior:"smooth"})};
+$("clear").onclick=function(){mem=[];save(mem);renderHist()};
+(function(){var d=new Date(),i=(d.getFullYear()*366+d.getMonth()*31+d.getDate())%QUOTES.length;$("q").textContent="“"+QUOTES[i][0]+"”";$("qa").textContent="— "+QUOTES[i][1]})();
+/* breathing timer */
+var bt=null,left=60;
+function fmt(s){return "0"+Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
+function phase(){var o=$("orb"),c=(60-left)%10;if(c===0){o.style.transition="transform 4s ease-in-out";o.style.transform="scale(1.5)";o.textContent="Breathe in"}else if(c===4){o.style.transition="transform 6s ease-in-out";o.style.transform="scale(1)";o.textContent="Breathe out"}}
+$("bStart").onclick=function(){if(bt){clearInterval(bt);bt=null;left=60;$("clock").textContent=fmt(60);$("orb").style.transform="scale(1)";$("orb").textContent="Ready";$("bStart").textContent="Start";return}
+ left=60;$("bStart").textContent="Stop";phase();
+ bt=setInterval(function(){left--;$("clock").textContent=fmt(left);if(left<=0){clearInterval(bt);bt=null;$("orb").style.transform="scale(1)";$("orb").textContent="Well done 🎉";$("bStart").textContent="Start again";left=60;return}phase()},1000)};
+/* calm sound (Web Audio, works offline) */
+var ac=null,nodes=[];
+function stopSound(){nodes.forEach(function(n){try{n.stop()}catch(e){}});nodes=[];$("sound").textContent="🎶 Play calm sound"}
+$("sound").onclick=function(){if(nodes.length){stopSound();return}
+ try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.resume)ac.resume();
+ [174.6,220,261.6,329.6].forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();o.type="sine";o.frequency.value=f;g.gain.value=.035;l.frequency.value=.08+i*.03;lg.gain.value=.02;l.connect(lg);lg.connect(g.gain);o.connect(g);g.connect(ac.destination);o.start();l.start();nodes.push(o,l)});
+ $("sound").textContent="⏹️ Stop calm sound"}catch(e){}};
+renderMoods();renderHist();
+</script>
+</body>
+</html>
